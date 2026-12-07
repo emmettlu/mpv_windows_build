@@ -1,0 +1,5 @@
+[wrap-git]
+url = https://github.com/haasn/libplacebo.git
+revision = 7454763c2367bc177e4ce514e02eaa3d494cb30e
+depth = 1
+clone-recursive = true

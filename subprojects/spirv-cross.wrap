@@ -1,0 +1,6 @@
+[wrap-git]
+url = https://github.com/KhronosGroup/SPIRV-Cross.git
+revision = 41c2648c7d1d45b9c97922af2f6ad75e26802c29
+depth = 1
+clone-recursive = true
+method = cmake

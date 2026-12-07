@@ -1,0 +1,8 @@
+[wrap-git]
+url = https://gitlab.freedesktop.org/gstreamer/meson-ports/ffmpeg.git
+revision = 7bf528d53d51e54ffa1682d5e0655b53cceea8f5
+depth = 1
+clone-recursive = true
+
+[provide]
+dependency_names = libavcodec, libavdevice, libavfilter, libavformat, libavutil, libswresample, libswscale

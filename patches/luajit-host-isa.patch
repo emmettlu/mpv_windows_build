@@ -1,0 +1,16 @@
+--- a/src/host/meson.build
++++ b/src/host/meson.build
+@@ -5,5 +5,5 @@
+   'minilua',
+   'minilua.c',
+-  c_args: HOST_XCFLAGS + TARGET_ARCH,
++  c_args: HOST_XCFLAGS + TARGET_ARCH + ['-march=x86-64'],
+   dependencies: m_dep,
+   link_args: HOST_XCFLAGS + TARGET_ARCH,
+@@ -36,5 +36,5 @@
+     'buildvm_peobj.c',
+   ],
+-  c_args: HOST_XCFLAGS + TARGET_ARCH,
++  c_args: HOST_XCFLAGS + TARGET_ARCH + ['-march=x86-64'],
+   include_directories: '..',
+   link_args: HOST_XCFLAGS,

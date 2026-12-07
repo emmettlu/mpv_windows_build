@@ -1,0 +1,100 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.isa }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - isa: AVX2
+            cpu: x86-64-v3
+          - isa: AVX512
+            cpu: x86-64-v4
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: cmd
+    env:
+      TARGET_CPU: ${{ matrix.cpu }}
+
+    steps:
+      - name: Check out build configuration
+        uses: actions/checkout@v6
+
+      - name: Check out mpv 0.42.0
+        uses: actions/checkout@v6
+        with:
+          repository: mpv-player/mpv
+          ref: b0841e8c4d156b8403dc1876c4cbd9011eb583f3
+          path: source
+
+      - name: Check out shaderc
+        uses: actions/checkout@v6
+        with:
+          repository: google/shaderc
+          ref: 337b018a12cd319f25b85f0237d5028b6e287205
+          path: source/subprojects/shaderc_cmake
+
+      - name: Set up Windows SDK
+        uses: emmettlu/setup-winsdk@v2
+        with:
+          version: 10.0.19041.0
+
+      - name: Set up MSVC
+        uses: emmettlu/setup-msvc@v2
+        with:
+          version: 143
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Set up build tools
+        run: |
+          uv venv --python 3.12 || exit /b 1
+          uv pip install meson ninja jinja2 glad2 packaging markupsafe || exit /b 1
+          curl.exe -fL --retry 3 -o nasm.zip https://www.nasm.us/pub/nasm/releasebuilds/3.01/win64/nasm-3.01-win64.zip || exit /b 1
+          tar -xf nasm.zip
+
+      - name: Build mpv
+        run: build.cmd
+
+      - name: Verify executables
+        run: |
+          dumpbin /headers source\build\mpv.exe | findstr /c:"8664 machine (x64)" || exit /b 1
+          dumpbin /headers source\build\mpv.com | findstr /c:"8664 machine (x64)" || exit /b 1
+
+      - name: Set up AVX512 smoke test
+        if: matrix.isa == 'AVX512'
+        working-directory: ${{ runner.temp }}
+        run: |
+          set "kit=sde-external-10.13.1-2026-07-28-win"
+          curl.exe --fail --location --retry 3 "https://downloadmirror.intel.com/924984/%kit%.tar.xz" -o sde.tar.xz || exit /b 1
+          certutil -hashfile sde.tar.xz SHA256 | findstr /i 74e626ede09b0baa5011fc9e51b58627ea92c3fc0bae5fd7db34b490f335f651 || exit /b 1
+          7z x sde.tar.xz -bso0 || exit /b 1
+          7z x sde.tar -bso0 || exit /b 1
+          if not exist "%kit%\sde.exe" exit /b 1
+          >> "%GITHUB_ENV%" echo SDE_PATH=%RUNNER_TEMP%\%kit%\sde.exe
+
+      - name: Test playback and record sizes
+        run: |
+          if defined SDE_PATH set PLAYER_PREFIX="%SDE_PATH%" -skx --
+          %PLAYER_PREFIX% source\build\mpv.exe --no-config --vo=null --ao=null --frames=1 --log-file=playback.log tests\frame.y4m || exit /b 1
+          findstr /l /c:"VO: [null]" playback.log || exit /b 1
+          for %%F in (source\build\mpv.exe source\build\mpv.com) do echo %%~nxF %%~zF bytes >> "%GITHUB_STEP_SUMMARY%"
+
+      - name: Upload player
+        uses: actions/upload-artifact@v7
+        with:
+          name: mpv-0.42.0-x64-${{ matrix.isa }}
+          if-no-files-found: error
+          path: |
+            source/build/mpv.exe
+            source/build/mpv.com
