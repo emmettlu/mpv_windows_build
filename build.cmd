@@ -24,7 +24,7 @@ for /d %%D in (subprojects\LuaJIT-*) do git apply --ignore-space-change --direct
 meson setup build --buildtype=release --wrap-mode=forcefallback ^
   -Ddefault_library=static -Db_vscrt=mt -Doptimization=s -Ddebug=false ^
   -Db_lto=true -Db_lto_mode=thin ^
-  -Dc_link_args=-Wl,/OPT:REF,/OPT:ICF -Dcpp_link_args=-Wl,/OPT:REF,/OPT:ICF ^
+  -Dc_link_args=-Wl,/OPT:REF,/OPT:ICF,/DEBUG:NONE -Dcpp_link_args=-Wl,/OPT:REF,/OPT:ICF,/DEBUG:NONE ^
   -Dc_args=-march=%TARGET_CPU% -Dcpp_args=-march=%TARGET_CPU% ^
   -Dlibmpv=false -Dtests=false -Dgpl=true -Dwin32-smtc=disabled -Dwasapi=enabled -Dd3d11=enabled -Dgl=disabled ^
   -Dffmpeg:gpl=enabled -Dffmpeg:tests=disabled -Dffmpeg:programs=disabled ^

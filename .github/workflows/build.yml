@@ -48,6 +48,7 @@ jobs:
         with:
           version: 143
           prefer-size: true
+          release: true
 
       - name: Check out ${{ env.PROJECT_PATH }}
         uses: actions/checkout@v6
