@@ -3,6 +3,7 @@ directory = LuaJIT-04dca7911ea255f37be799c18d74c305b921c1a6
 url = https://github.com/LuaJIT/LuaJIT.git
 revision = 04dca7911ea255f37be799c18d74c305b921c1a6
 depth = 1
+patch_directory = LuaJIT-04dca7911ea255f37be799c18d74c305b921c1a6
 
 [provide]
 dependency_names = luajit

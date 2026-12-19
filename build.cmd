@@ -16,9 +16,10 @@ git -C subprojects/shaderc_cmake apply "%GITHUB_WORKSPACE%/patches/shaderc-insta
 for %%W in (expat_2.8.5-1 harfbuzz_13.0.1-1 libpng_1.6.59-1 zlib_1.3.2-1) do (
   for /f "tokens=1 delims=_" %%N in ("%%W") do curl.exe -fL --retry 3 -o subprojects\%%N.wrap https://wrapdb.mesonbuild.com/v2/%%W/%%N.wrap || exit /b 1
 )
-meson subprojects download luajit || exit /b 1
 curl.exe -fL --retry 3 -o luajit-patch.zip https://wrapdb.mesonbuild.com/v2/luajit_2.1.1720049189-3/get_patch || exit /b 1
-tar -xf luajit-patch.zip -C subprojects || exit /b 1
+if not exist subprojects\packagefiles mkdir subprojects\packagefiles
+tar -xf luajit-patch.zip -C subprojects\packagefiles || exit /b 1
+meson subprojects download luajit || exit /b 1
 for /d %%D in (subprojects\LuaJIT-*) do git apply --ignore-space-change --directory=%%D "%GITHUB_WORKSPACE%/patches/luajit-host-isa.patch" || exit /b 1
 meson setup build --buildtype=release --wrap-mode=forcefallback ^
   -Ddefault_library=static -Db_vscrt=mt -Doptimization=s -Ddebug=false ^
