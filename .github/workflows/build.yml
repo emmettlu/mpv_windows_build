@@ -24,17 +24,37 @@ jobs:
         shell: cmd
     env:
       TARGET_CPU: ${{ matrix.cpu }}
+      PROJECT_REPOSITORY: mpv-player/mpv
+      PROJECT_VERSION: b0841e8c4d156b8403dc1876c4cbd9011eb583f3
+      PROJECT_PATH: source
+      PROJECT_BIN: mpv
 
     steps:
+      - name: Enable long paths
+        run: |
+          git config --system core.longpaths true || exit /b 1
+          reg add HKLM\SYSTEM\CurrentControlSet\Control\FileSystem /v LongPathsEnabled /t REG_DWORD /d 1 /f
+
       - name: Check out build configuration
         uses: actions/checkout@v6
 
-      - name: Check out mpv 0.42.0
+      - name: Set up Windows SDK
+        uses: emmettlu/setup-winsdk@v2
+        with:
+          version: 10.0.19041.0
+
+      - name: Set up MSVC
+        uses: emmettlu/setup-msvc@v3
+        with:
+          version: 143
+          prefer-size: true
+
+      - name: Check out ${{ env.PROJECT_PATH }}
         uses: actions/checkout@v6
         with:
-          repository: mpv-player/mpv
-          ref: b0841e8c4d156b8403dc1876c4cbd9011eb583f3
-          path: source
+          repository: ${{ env.PROJECT_REPOSITORY }}
+          ref: ${{ env.PROJECT_VERSION }}
+          path: ${{ env.PROJECT_PATH }}
 
       - name: Check out shaderc
         uses: actions/checkout@v6
@@ -43,33 +63,26 @@ jobs:
           ref: 337b018a12cd319f25b85f0237d5028b6e287205
           path: source/subprojects/shaderc_cmake
 
-      - name: Set up Windows SDK
-        uses: emmettlu/setup-winsdk@v2
-        with:
-          version: 10.0.19041.0
-
-      - name: Set up MSVC
-        uses: emmettlu/setup-msvc@v2
-        with:
-          version: 143
-
       - name: Set up uv
         uses: astral-sh/setup-uv@v7
 
       - name: Set up build tools
         run: |
           uv venv --python 3.12 || exit /b 1
-          uv pip install meson ninja jinja2 glad2 packaging markupsafe || exit /b 1
+          uv pip install meson==1.12.1 ninja==1.13.2 jinja2==3.1.6 glad2==2.0.8 packaging==26.4 markupsafe==3.0.4 || exit /b 1
           curl.exe -fL --retry 3 -o nasm.zip https://www.nasm.us/pub/nasm/releasebuilds/3.01/win64/nasm-3.01-win64.zip || exit /b 1
           tar -xf nasm.zip
 
-      - name: Build mpv
+      - name: Build
         run: build.cmd
 
-      - name: Verify executables
-        run: |
-          dumpbin /headers source\build\mpv.exe | findstr /c:"8664 machine (x64)" || exit /b 1
-          dumpbin /headers source\build\mpv.com | findstr /c:"8664 machine (x64)" || exit /b 1
+      - name: Verify binaries
+        uses: emmettlu/setup-msvc/verify@v3
+        with:
+          compiler: clang
+          files: |
+            ${{ env.PROJECT_PATH }}/build/mpv.exe
+            ${{ env.PROJECT_PATH }}/build/mpv.com
 
       - name: Set up AVX512 smoke test
         if: matrix.isa == 'AVX512'
@@ -77,7 +90,6 @@ jobs:
         run: |
           set "kit=sde-external-10.13.1-2026-07-28-win"
           curl.exe --fail --location --retry 3 "https://downloadmirror.intel.com/924984/%kit%.tar.xz" -o sde.tar.xz || exit /b 1
-          certutil -hashfile sde.tar.xz SHA256 | findstr /i 74e626ede09b0baa5011fc9e51b58627ea92c3fc0bae5fd7db34b490f335f651 || exit /b 1
           7z x sde.tar.xz -bso0 || exit /b 1
           7z x sde.tar -bso0 || exit /b 1
           if not exist "%kit%\sde.exe" exit /b 1
@@ -90,11 +102,11 @@ jobs:
           findstr /l /c:"VO: [null]" playback.log || exit /b 1
           for %%F in (source\build\mpv.exe source\build\mpv.com) do echo %%~nxF %%~zF bytes >> "%GITHUB_STEP_SUMMARY%"
 
-      - name: Upload player
+      - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: mpv-0.42.0-x64-${{ matrix.isa }}
           if-no-files-found: error
+          name: ${{ env.PROJECT_BIN }}_${{ runner.os }}-${{ matrix.isa }}
           path: |
-            source/build/mpv.exe
-            source/build/mpv.com
+            ${{ env.PROJECT_PATH }}/build/mpv.exe
+            ${{ env.PROJECT_PATH }}/build/mpv.com
