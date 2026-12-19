@@ -47,8 +47,8 @@ jobs:
         uses: emmettlu/setup-msvc@v3
         with:
           version: 143
-          prefer-size: true
-          release: true
+          compile-para: /Os /GF
+          link-para: /DEBUG:NONE
 
       - name: Check out ${{ env.PROJECT_PATH }}
         uses: actions/checkout@v6
